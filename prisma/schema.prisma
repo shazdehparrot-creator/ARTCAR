@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  EDITOR
+}
+
+enum ProjectStatus {
+  WAITING_RAW
+  READY
+  EDITING
+  REVISION
+  READY_TO_DELIVER
+  DELIVERED
+  BLOCKED
+}
+
+enum Weekday {
+  SATURDAY
+  SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(EDITOR)
+  isOwner      Boolean   @default(false)
+  isActive     Boolean   @default(true)
+  projects     Project[] @relation("AssignedEditor")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([role, isActive])
+}
+
+model ClientPage {
+  id        String    @id @default(cuid())
+  name      String
+  isActive  Boolean   @default(true)
+  projects  Project[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Project {
+  id           String        @id @default(cuid())
+  title        String
+  description  String?
+  weekday      Weekday
+  status       ProjectStatus @default(WAITING_RAW)
+  blockedNote  String?
+  clientPageId String
+  clientPage   ClientPage    @relation(fields: [clientPageId], references: [id])
+  editorId     String?
+  editor       User?         @relation("AssignedEditor", fields: [editorId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([weekday, status])
+  @@index([editorId, weekday])
+}
